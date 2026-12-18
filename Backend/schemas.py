@@ -13,6 +13,9 @@ class RegisterSchema(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class OrganizerRegisterSchema(RegisterSchema):
+    invite_code: str = Field(min_length=1, max_length=128)
+
 class LoginSchema(BaseModel):
     email: EmailStr
     password: str

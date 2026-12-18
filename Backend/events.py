@@ -5,7 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
-from dependencies import get_current_organizer, get_current_user, get_owned_event
+from dependencies import (
+    get_current_organizer,
+    get_current_user,
+    get_optional_current_user,
+    get_owned_event,
+)
 from models import Event, TicketCategory, User
 from schemas import EventCreate, EventResponse, EventUpdate
 from weather_service import get_weather_forecast
@@ -57,11 +62,11 @@ def create_event(
 # =====================================
 
 
+
 @router.get("", response_model=list[EventResponse])
 def list_events(
-    db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
-
     events = (
         db.query(Event)
         .filter(Event.status == "published")
@@ -72,33 +77,44 @@ def list_events(
     return events
 
 
+
 # =====================================
 # 3. GET EVENT DETAILS
 # =====================================
+
 
 
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event_details(
     event_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
 ):
-
     event = db.query(Event).filter(Event.id == event_id).first()
 
     if event is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
         )
 
+    # Published events are public
+    if event.status == "published":
+        return event
+
     # Draft events are visible only to their organizer
-    if event.status != "published":
-        if current_user.role != "organizer" or event.organizer_id != current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
-            )
+    if (
+        current_user is None
+        or current_user.role != "organizer"
+        or event.organizer_id != current_user.id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
 
     return event
+
 
 
 # =====================================
