@@ -1,18 +1,43 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../api/client";
 
 function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage(
-      "This is a frontend preview. Account registration will be connected by the backend team."
-    );
+    setMessage("");
+    setLoading(true);
+
+    try {
+      await api.post("/auth/register", {
+        name,
+        email,
+        password,
+      });
+
+      setMessage("Account created successfully! You can now log in.");
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.detail ||
+        "Registration failed. Please try again.";
+
+      setMessage(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -32,10 +57,7 @@ function Register() {
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label
-              htmlFor="name"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="name" className="mb-2 block text-sm font-medium text-slate-700">
               Full name
             </label>
 
@@ -47,15 +69,13 @@ function Register() {
               placeholder="Your full name"
               autoComplete="name"
               required
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+              minLength={2}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="email"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
               Email address
             </label>
 
@@ -67,15 +87,12 @@ function Register() {
               placeholder="you@example.com"
               autoComplete="email"
               required
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="password"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
               Password
             </label>
 
@@ -88,7 +105,7 @@ function Register() {
               autoComplete="new-password"
               required
               minLength={8}
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
 
             <p className="mt-2 text-xs text-slate-500">
@@ -98,17 +115,15 @@ function Register() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
+            disabled={loading}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
           >
-            Create account
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
         {message && (
-          <div
-            role="status"
-            className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-700"
-          >
+          <div role="status" className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
             {message}
           </div>
         )}
@@ -117,10 +132,7 @@ function Register() {
 
         <p className="text-center text-sm text-slate-600">
           Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-blue-600 hover:underline"
-          >
+          <Link to="/login" className="font-semibold text-blue-600 hover:underline">
             Log in
           </Link>
         </p>

@@ -1,109 +1,74 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-
-const sampleEvents = [
-  {
-    id: 1,
-    title: "Tech Innovation Summit",
-    description: "Discover new technologies, meet developers and explore the future of innovation.",
-    date: "January 18, 2027",
-    location: "Main University Hall",
-    category: "Technology",
-    availability: "120 seats left",
-    emoji: "💻",
-    color: "from-blue-500 to-indigo-600",
-  },
-  {
-    id: 2,
-    title: "Creative Arts Exhibition",
-    description: "A celebration of student creativity, art, design and imagination.",
-    date: "January 22, 2027",
-    location: "Arts Building",
-    category: "Arts",
-    availability: "45 seats left",
-    emoji: "🎨",
-    color: "from-pink-500 to-rose-500",
-  },
-  {
-    id: 3,
-    title: "Entrepreneurship Day",
-    description: "Meet inspiring founders and discover how to turn ideas into real projects.",
-    date: "January 25, 2027",
-    location: "Conference Center",
-    category: "Business",
-    availability: "80 seats left",
-    emoji: "🚀",
-    color: "from-orange-400 to-amber-500",
-  },
-  {
-    id: 4,
-    title: "Campus Music Festival",
-    description: "Enjoy an evening of live performances and amazing student talent.",
-    date: "February 02, 2027",
-    location: "University Garden",
-    category: "Entertainment",
-    availability: "200 seats left",
-    emoji: "🎵",
-    color: "from-purple-500 to-violet-600",
-  },
-  {
-    id: 5,
-    title: "AI & Robotics Workshop",
-    description: "Explore artificial intelligence and robotics through practical activities.",
-    date: "February 08, 2027",
-    location: "Engineering Department",
-    category: "Technology",
-    availability: "30 seats left",
-    emoji: "🤖",
-    color: "from-cyan-500 to-blue-600",
-  },
-  {
-    id: 6,
-    title: "Student Career Fair",
-    description: "Connect with companies, explore career opportunities and build your network.",
-    date: "February 14, 2027",
-    location: "Central Campus",
-    category: "Business",
-    availability: "150 seats left",
-    emoji: "💼",
-    color: "from-emerald-500 to-teal-600",
-  },
-];
-
-const categories = [
-  "All",
-  "Technology",
-  "Arts",
-  "Business",
-  "Entertainment",
-];
+import api from "../api/client";
 
 function Events() {
+  const [events, setEvents] = useState([]);
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await api.get("/events");
+
+        setEvents(response.data);
+      } catch (err) {
+        console.error("Failed to load events:", err);
+
+        setError(
+          err.response?.data?.detail ||
+          "Unable to load events. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
 
   const filteredEvents = useMemo(() => {
-    return sampleEvents.filter((event) => {
-      const matchesCategory =
-        activeCategory === "All" ||
-        event.category === activeCategory;
+    const searchTerm = search.toLowerCase();
 
-      const searchTerm = search.toLowerCase();
+    return events.filter((event) =>
+      event.title.toLowerCase().includes(searchTerm) ||
+      event.location.toLowerCase().includes(searchTerm)
+    );
+  }, [events, search]);
 
-      const matchesSearch =
-        event.title.toLowerCase().includes(searchTerm) ||
-        event.location.toLowerCase().includes(searchTerm);
-
-      return matchesCategory && matchesSearch;
+  const formatDate = (date) => {
+    return new Date(date).toLocaleString(undefined, {
+      dateStyle: "long",
+      timeStyle: "short",
     });
-  }, [search, activeCategory]);
+  };
+
+  const getAvailability = (event) => {
+    const remaining = event.categories.reduce(
+      (total, category) =>
+        total + (category.capacity - category.reserved_count),
+      0
+    );
+
+    return remaining > 0
+      ? `${remaining} seats left`
+      : "Sold out";
+  };
 
   return (
     <main className="min-h-screen bg-slate-50">
+
       <section className="bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 text-white">
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+
           <div className="max-w-3xl">
+
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-blue-100">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               Your campus, your experiences
@@ -122,15 +87,16 @@ function Events() {
             </p>
 
             <div className="mt-9 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-3 shadow-xl sm:flex-row">
+
               <div className="flex flex-1 items-center gap-3 px-3">
                 <span className="text-xl">🔎</span>
+
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search events or locations..."
                   className="min-w-0 flex-1 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                  aria-label="Search events or locations"
                 />
               </div>
 
@@ -145,18 +111,22 @@ function Events() {
               >
                 Explore events
               </button>
+
             </div>
           </div>
 
           <div className="mt-12 grid max-w-2xl grid-cols-2 gap-4 border-t border-white/15 pt-7 sm:grid-cols-3">
+
             <div>
-              <p className="text-2xl font-bold">6+</p>
-              <p className="mt-1 text-sm text-slate-300">Sample events</p>
+              <p className="text-2xl font-bold">{events.length}</p>
+              <p className="mt-1 text-sm text-slate-300">Published events</p>
             </div>
 
             <div>
-              <p className="text-2xl font-bold">4</p>
-              <p className="mt-1 text-sm text-slate-300">Categories</p>
+              <p className="text-2xl font-bold">
+                {events.filter((event) => event.is_outdoor).length}
+              </p>
+              <p className="mt-1 text-sm text-slate-300">Outdoor events</p>
             </div>
 
             <div className="col-span-2 sm:col-span-1">
@@ -165,6 +135,7 @@ function Events() {
                 For campus experiences
               </p>
             </div>
+
           </div>
         </div>
       </section>
@@ -173,7 +144,9 @@ function Events() {
         id="events-list"
         className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-16"
       >
+
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
               What's happening
@@ -191,27 +164,31 @@ function Events() {
           <p className="text-sm text-slate-500">
             Showing {filteredEvents.length} events
           </p>
+
         </div>
 
-        <div className="mt-8 flex gap-2 overflow-x-auto pb-3">
-          {categories.map((category) => (
+        {loading ? (
+          <div className="mt-12 text-center text-slate-600">
+            Loading events...
+          </div>
+        ) : error ? (
+          <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+
+            <p className="font-semibold text-red-700">
+              {error}
+            </p>
+
             <button
-              key={category}
-              type="button"
-              onClick={() => setActiveCategory(category)}
-              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-medium transition ${
-                activeCategory === category
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
-              }`}
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-xl bg-red-600 px-5 py-2 text-white"
             >
-              {category}
+              Try again
             </button>
-          ))}
-        </div>
 
-        {filteredEvents.length === 0 ? (
+          </div>
+        ) : filteredEvents.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
+
             <p className="text-4xl">🔍</p>
 
             <h3 className="mt-4 text-lg font-semibold text-slate-900">
@@ -219,44 +196,51 @@ function Events() {
             </h3>
 
             <p className="mt-2 text-sm text-slate-500">
-              Try another search or choose a different category.
+              {events.length === 0
+                ? "No published events are available yet."
+                : "Try another search."}
             </p>
 
             <button
               type="button"
-              onClick={() => {
-                setSearch("");
-                setActiveCategory("All");
-              }}
-              className="mt-5 font-semibold text-blue-600 hover:text-blue-700"
+              onClick={() => setSearch("")}
+              className="mt-5 font-semibold text-blue-600"
             >
-              Clear filters
+              Clear search
             </button>
+
           </div>
         ) : (
+
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+
             {filteredEvents.map((event) => (
+
               <article
                 key={event.id}
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
-                <div
-                  className={`flex h-44 items-center justify-center bg-gradient-to-br ${event.color}`}
-                >
+
+                <div className="flex h-44 items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600">
+
                   <span className="text-7xl drop-shadow-lg">
-                    {event.emoji}
+                    {event.is_outdoor ? "🌳" : "🎓"}
                   </span>
+
                 </div>
 
                 <div className="p-6">
+
                   <div className="flex items-center justify-between gap-2">
+
                     <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                      {event.category}
+                      {event.is_outdoor ? "Outdoor" : "Indoor"}
                     </span>
 
                     <span className="text-xs font-medium text-emerald-600">
-                      {event.availability}
+                      {getAvailability(event)}
                     </span>
+
                   </div>
 
                   <h3 className="mt-4 text-xl font-bold text-slate-900">
@@ -264,12 +248,15 @@ function Events() {
                   </h3>
 
                   <p className="mt-2 min-h-12 text-sm leading-6 text-slate-500">
-                    {event.description}
+                    {event.description || "No description available."}
                   </p>
 
                   <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
-                    <p>📅 {event.date}</p>
+
+                    <p>📅 {formatDate(event.starts_at)}</p>
+
                     <p>📍 {event.location}</p>
+
                   </div>
 
                   <Link
@@ -278,12 +265,19 @@ function Events() {
                   >
                     View event details →
                   </Link>
+
                 </div>
+
               </article>
+
             ))}
+
           </div>
+
         )}
+
       </section>
+
     </main>
   );
 }

@@ -56,4 +56,13 @@ def login(login_data: LoginSchema, db: Session = Depends(get_db)):
     # Create the login token
     token = create_access_token(user.id, user.role)
 
-    return {"access_token": token, "token_type": "bearer"}
+    return {
+    "access_token": token,
+    "token_type": "bearer",
+    "role": user.role,
+    "user": {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email
+    }
+}

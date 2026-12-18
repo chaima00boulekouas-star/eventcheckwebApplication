@@ -1,17 +1,45 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage(
-      "This is a frontend preview. Account login will be connected by the backend team."
-    );
+    setMessage("");
+    setLoading(true);
+
+    try {
+      const response = await api.post("/auth/login", {
+        email,
+        password,
+      });
+
+      const accessToken = response.data.access_token;
+
+      login({ email }, accessToken);
+
+      setMessage("Login successful!");
+
+      navigate("/");
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.detail ||
+        "Login failed. Please check your connection and try again.";
+
+      setMessage(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -31,10 +59,7 @@ function Login() {
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label
-              htmlFor="email"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
               Email address
             </label>
 
@@ -46,29 +71,14 @@ function Login() {
               placeholder="you@example.com"
               autoComplete="email"
               required
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
           </div>
 
           <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Password
-              </label>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setMessage("Password recovery will be available after backend integration.")
-                }
-                className="text-xs font-semibold text-blue-600 hover:underline"
-              >
-                Forgot password?
-              </button>
-            </div>
+            <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
+              Password
+            </label>
 
             <input
               id="password"
@@ -78,23 +88,21 @@ function Login() {
               placeholder="Enter your password"
               autoComplete="current-password"
               required
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
+            disabled={loading}
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
           >
-            Log in
+            {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
 
         {message && (
-          <div
-            role="status"
-            className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-700"
-          >
+          <div role="status" className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
             {message}
           </div>
         )}
@@ -103,10 +111,7 @@ function Login() {
 
         <p className="text-center text-sm text-slate-600">
           Don't have an account?{" "}
-          <Link
-            to="/register"
-            className="font-semibold text-blue-600 hover:underline"
-          >
+          <Link to="/register" className="font-semibold text-blue-600 hover:underline">
             Create one
           </Link>
         </p>
