@@ -11,6 +11,17 @@ function MyTickets() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+
+const copyQrToken = async (token) => {
+  try {
+    await navigator.clipboard.writeText(token);
+    alert("QR token copied successfully!");
+  } catch {
+    window.prompt("Copy your QR token:", token);
+  }
+};
+
+
   useEffect(() => {
     const fetchTickets = async () => {
       try {
