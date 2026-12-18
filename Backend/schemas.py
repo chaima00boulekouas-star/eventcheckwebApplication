@@ -1,6 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field 
+from pydantic import BaseModel, ConfigDict, Field, EmailStr
 
 
 # =====================================
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class RegisterSchema(BaseModel):
     name: str = Field(min_length=2, max_length=100)
-    email: EmailStr = Field(min_length=5, max_length=255)
+    email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -67,7 +67,7 @@ class EventResponse(BaseModel):
     location: str
     is_outdoor: bool
     status: str
-    categories:  list[CategoryResponse] = Field(default_factory=list)
+    categories: list[CategoryResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -107,3 +107,16 @@ class ScanResponse(BaseModel):
     result: str
     status: str
     scanned_at: datetime
+
+
+
+# =====================================
+# 6. EVENT UPDATE SCHEMA
+# =====================================
+
+class EventUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    description: str | None = None
+    starts_at: datetime | None = None
+    location: str | None = Field(default=None, min_length=2, max_length=255)
+    is_outdoor: bool | None = None

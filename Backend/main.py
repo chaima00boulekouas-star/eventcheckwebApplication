@@ -1,11 +1,20 @@
 
 from fastapi import FastAPI
 
+from auth import router as auth_router
+from events import router as events_router
+
 app = FastAPI(
     title="EventCheck API",
     description="Student Event Ticketing and QR Access Control",
     version="1.0.0"
 )
+
+# Authentication routes
+app.include_router(auth_router)
+
+# Event management routes
+app.include_router(events_router)
 
 
 @app.get("/")
