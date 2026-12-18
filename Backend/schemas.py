@@ -1,11 +1,10 @@
-
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
-
 
 # =====================================
 # 1. USER SCHEMAS
 # =====================================
+
 
 class RegisterSchema(BaseModel):
     name: str = Field(min_length=2, max_length=100)
@@ -31,6 +30,7 @@ class UserResponse(BaseModel):
 # 2. TICKET CATEGORY SCHEMAS
 # =====================================
 
+
 class CategoryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=50)
     capacity: int = Field(gt=0)
@@ -48,6 +48,7 @@ class CategoryResponse(BaseModel):
 # =====================================
 # 3. EVENT SCHEMAS
 # =====================================
+
 
 class EventCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
@@ -76,6 +77,7 @@ class EventResponse(BaseModel):
 # 4. RESERVATION SCHEMAS
 # =====================================
 
+
 class ReservationCreate(BaseModel):
     category_id: int = Field(gt=0)
 
@@ -99,6 +101,7 @@ class ReservationResponse(BaseModel):
 # 5. QR SCAN SCHEMAS
 # =====================================
 
+
 class ScanRequest(BaseModel):
     qr_token: str = Field(min_length=1)
 
@@ -109,10 +112,10 @@ class ScanResponse(BaseModel):
     scanned_at: datetime
 
 
-
 # =====================================
 # 6. EVENT UPDATE SCHEMA
 # =====================================
+
 
 class EventUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=3, max_length=200)

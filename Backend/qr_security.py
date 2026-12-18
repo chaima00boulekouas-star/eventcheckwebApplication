@@ -1,4 +1,3 @@
-
 import os
 import hmac
 import hashlib
@@ -17,12 +16,11 @@ if not QR_HMAC_SECRET:
 # 1. GENERATE SIGNED QR TOKEN
 # =====================================
 
+
 def generate_qr_token(token_id: str) -> str:
 
     signature = hmac.new(
-        QR_HMAC_SECRET.encode("utf-8"),
-        token_id.encode("utf-8"),
-        hashlib.sha256
+        QR_HMAC_SECRET.encode("utf-8"), token_id.encode("utf-8"), hashlib.sha256
     ).hexdigest()
 
     return f"{token_id}.{signature}"
@@ -32,21 +30,17 @@ def generate_qr_token(token_id: str) -> str:
 # 2. VERIFY SIGNED QR TOKEN
 # =====================================
 
+
 def verify_qr_token(qr_token: str) -> str | None:
 
     try:
         token_id, received_signature = qr_token.rsplit(".", 1)
 
         expected_signature = hmac.new(
-            QR_HMAC_SECRET.encode("utf-8"),
-            token_id.encode("utf-8"),
-            hashlib.sha256
+            QR_HMAC_SECRET.encode("utf-8"), token_id.encode("utf-8"), hashlib.sha256
         ).hexdigest()
 
-        if not hmac.compare_digest(
-            received_signature,
-            expected_signature
-        ):
+        if not hmac.compare_digest(received_signature, expected_signature):
             return None
 
         return token_id

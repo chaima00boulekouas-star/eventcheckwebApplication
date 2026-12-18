@@ -1,4 +1,3 @@
-
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +23,7 @@ password_hash = PasswordHash.recommended()
 # 1. HASH PASSWORD
 # =====================================
 
+
 def hash_password(password: str) -> str:
     return password_hash.hash(password)
 
@@ -31,6 +31,7 @@ def hash_password(password: str) -> str:
 # =====================================
 # 2. VERIFY PASSWORD
 # =====================================
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_hash.verify(plain_password, hashed_password)
@@ -40,11 +41,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # 3. CREATE JWT TOKEN
 # =====================================
 
+
 def create_access_token(user_id: int, role: str) -> str:
 
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     payload = {
         "sub": str(user_id),
@@ -52,11 +52,7 @@ def create_access_token(user_id: int, role: str) -> str:
         "exp": expire,
     }
 
-    token = jwt.encode(
-        payload,
-        SECRET_KEY,
-        algorithm=ALGORITHM
-    )
+    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
     return token
 
@@ -65,12 +61,9 @@ def create_access_token(user_id: int, role: str) -> str:
 # 4. VERIFY JWT TOKEN
 # =====================================
 
+
 def decode_access_token(token: str) -> dict:
 
-    payload = jwt.decode(
-        token,
-        SECRET_KEY,
-        algorithms=[ALGORITHM]
-    )
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
     return payload
