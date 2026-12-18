@@ -1,6 +1,6 @@
 
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -10,7 +10,6 @@ function Navbar() {
   return (
     <nav className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-
         <Link
           to="/events"
           className="text-xl font-bold text-blue-700"
@@ -19,42 +18,24 @@ function Navbar() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-5 text-sm font-medium text-slate-600">
-
-          <Link to="/events">
-            Events
-          </Link>
+          <Link to="/events">Events</Link>
 
           {!isAuthenticated && (
             <>
-              <Link to="/login">
-                Login
-              </Link>
-
-              <Link to="/register">
-                Register
-              </Link>
+              <Link to="/login">Login</Link>
+              <Link to="/register">Register</Link>
             </>
           )}
 
           {isAuthenticated && role === "participant" && (
-            <Link to="/my-tickets">
-              My Tickets
-            </Link>
+            <Link to="/my-tickets">My Tickets</Link>
           )}
 
           {isAuthenticated && role === "organizer" && (
             <>
-              <Link to="/dashboard">
-                Dashboard
-              </Link>
-
-              <Link to="/create-event">
-                Create Event
-              </Link>
-
-              <Link to="/scanner">
-                Scanner
-              </Link>
+              <Link to="/dashboard">Dashboard</Link>
+              <Link to="/create-event">Create Event</Link>
+              <Link to="/scanner">Scanner</Link>
             </>
           )}
 
@@ -66,7 +47,6 @@ function Navbar() {
               Logout
             </button>
           )}
-
         </div>
       </div>
     </nav>

@@ -3,20 +3,18 @@ import { useState } from "react";
 import AuthContext from "./AuthContext";
 
 export function AuthProvider({ children }) {
-
-  // Restore user information after refresh
   const [user, setUser] = useState(() => {
-    const savedUser = sessionStorage.getItem("auth_user");
-
     try {
+      const savedUser =
+        sessionStorage.getItem("auth_user") ||
+        sessionStorage.getItem("user");
+
       return savedUser ? JSON.parse(savedUser) : null;
     } catch {
-      sessionStorage.removeItem("auth_user");
       return null;
     }
   });
 
-  // Restore token after refresh
   const [token, setToken] = useState(() => {
     return sessionStorage.getItem("access_token");
   });
@@ -26,15 +24,9 @@ export function AuthProvider({ children }) {
     setUser(userData);
     setToken(accessToken);
 
-    sessionStorage.setItem(
-      "access_token",
-      accessToken
-    );
-
-    sessionStorage.setItem(
-      "auth_user",
-      JSON.stringify(userData)
-    );
+    sessionStorage.setItem("access_token", accessToken);
+    sessionStorage.setItem("auth_user", JSON.stringify(userData));
+    sessionStorage.removeItem("user");
   };
 
   // Logout
@@ -44,6 +36,7 @@ export function AuthProvider({ children }) {
 
     sessionStorage.removeItem("access_token");
     sessionStorage.removeItem("auth_user");
+    sessionStorage.removeItem("user");
   };
 
   const isAuthenticated = Boolean(token && user);
@@ -55,7 +48,7 @@ export function AuthProvider({ children }) {
         token,
         isAuthenticated,
         login,
-        logout
+        logout,
       }}
     >
       {children}
