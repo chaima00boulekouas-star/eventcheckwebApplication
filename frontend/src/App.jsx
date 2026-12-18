@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
 import Navbar from "./components/Navbar";
-
+import ProtectedRoute from "./components/ProtectedRoute";
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const Events = lazy(() => import("./pages/Events"));
@@ -32,9 +32,31 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/my-tickets" element={<MyTickets />} />
-          <Route path="/create-event" element={<CreateEvent />} />
-          <Route path="/scanner" element={<Scanner />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+  path="/create-event"
+  element={
+    <ProtectedRoute allowedRoles={["organizer"]}>
+      <CreateEvent />
+    </ProtectedRoute>
+  }
+/>
+          <Route
+  path="/dashboard"
+  element={
+    <ProtectedRoute allowedRoles={["organizer"]}>
+      <Dashboard />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/scanner"
+  element={
+    <ProtectedRoute allowedRoles={["organizer"]}>
+      <Scanner />
+    </ProtectedRoute>
+  }
+/>
         </Routes>
       </Suspense>
     </BrowserRouter>
