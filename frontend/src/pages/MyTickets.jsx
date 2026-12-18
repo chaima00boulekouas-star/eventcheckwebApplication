@@ -1,53 +1,69 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Link } from "react-router-dom";
-
-const sampleTickets = [
-  {
-    id: "EC-2027-001",
-    eventTitle: "Tech Innovation Summit",
-    category: "Technology",
-    date: "January 18, 2027",
-    time: "09:00 AM - 04:00 PM",
-    location: "Main University Hall",
-    status: "Confirmed",
-    qrValue: "EC-2027-001",
-  },
-  {
-    id: "EC-2027-002",
-    eventTitle: "Creative Arts Exhibition",
-    category: "Arts",
-    date: "January 22, 2027",
-    time: "10:00 AM - 05:00 PM",
-    location: "Arts Building",
-    status: "Confirmed",
-    qrValue: "EC-2027-002",
-  },
-  {
-    id: "EC-2027-003",
-    eventTitle: "Entrepreneurship Day",
-    category: "Business",
-    date: "January 25, 2027",
-    time: "11:00 AM - 03:00 PM",
-    location: "Conference Center",
-    status: "Pending",
-    qrValue: "EC-2027-003",
-  },
-];
+import api from "../api/client";
 
 function MyTickets() {
+  const [tickets, setTickets] = useState([]);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [filter, setFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredTickets = sampleTickets.filter((ticket) => {
+  useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await api.get("/tickets/me/tickets");
+        setTickets(response.data);
+      } catch (err) {
+        setError(
+          err.response?.data?.detail ||
+            "Could not load your tickets. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTickets();
+  }, []);
+
+  const filteredTickets = tickets.filter((ticket) => {
     return filter === "All" || ticket.status === filter;
   });
 
-  const statusStyle = (status) =>
-    status === "Confirmed"
-      ? "bg-green-50 text-green-700"
-      : "bg-amber-50 text-amber-700";
+  const statusStyle = (status) => {
+    if (status === "VALID") return "bg-green-50 text-green-700";
+    if (status === "USED") return "bg-slate-100 text-slate-700";
+    return "bg-red-50 text-red-700";
+  };
+
+  const formatDate = (date) =>
+    new Date(date).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+  const formatTime = (date) =>
+    new Date(date).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+        <p className="font-semibold text-slate-600">
+          Loading your tickets...
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -67,31 +83,37 @@ function MyTickets() {
 
           <Link
             to="/events"
-            className="inline-flex w-fit items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="inline-flex w-fit items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
           >
             Explore events
           </Link>
         </div>
 
+        {error && (
+          <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-sm text-slate-500">Total tickets</p>
             <p className="mt-2 text-3xl font-bold text-slate-900">
-              {sampleTickets.length}
+              {tickets.length}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-sm text-slate-500">Confirmed</p>
+            <p className="text-sm text-slate-500">Valid</p>
             <p className="mt-2 text-3xl font-bold text-green-600">
-              {sampleTickets.filter((ticket) => ticket.status === "Confirmed").length}
+              {tickets.filter((ticket) => ticket.status === "VALID").length}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-sm text-slate-500">Pending</p>
-            <p className="mt-2 text-3xl font-bold text-amber-600">
-              {sampleTickets.filter((ticket) => ticket.status === "Pending").length}
+            <p className="text-sm text-slate-500">Used</p>
+            <p className="mt-2 text-3xl font-bold text-slate-700">
+              {tickets.filter((ticket) => ticket.status === "USED").length}
             </p>
           </div>
         </div>
@@ -102,7 +124,7 @@ function MyTickets() {
           </h2>
 
           <div className="flex flex-wrap gap-2">
-            {["All", "Confirmed", "Pending"].map((option) => (
+            {["All", "VALID", "USED"].map((option) => (
               <button
                 key={option}
                 onClick={() => setFilter(option)}
@@ -112,7 +134,7 @@ function MyTickets() {
                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                {option}
+                {option === "VALID" ? "Valid" : option === "USED" ? "Used" : "All"}
               </button>
             ))}
           </div>
@@ -125,24 +147,30 @@ function MyTickets() {
               No tickets found
             </h3>
             <p className="mt-2 text-sm text-slate-500">
-              There are no tickets in this category.
+              Reserve a ticket for an event and it will appear here.
             </p>
+            <Link
+              to="/events"
+              className="mt-5 inline-block rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white"
+            >
+              Browse events
+            </Link>
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filteredTickets.map((ticket) => (
               <article
-                key={ticket.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+                key={ticket.ticket_id}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
               >
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                        {ticket.category}
+                        {ticket.category_name}
                       </span>
                       <h3 className="mt-2 text-lg font-bold text-slate-900">
-                        {ticket.eventTitle}
+                        {ticket.event_title}
                       </h3>
                     </div>
 
@@ -154,8 +182,8 @@ function MyTickets() {
                   </div>
 
                   <div className="mt-5 space-y-3 text-sm text-slate-600">
-                    <p>📅 {ticket.date}</p>
-                    <p>🕒 {ticket.time}</p>
+                    <p>📅 {formatDate(ticket.starts_at)}</p>
+                    <p>🕒 {formatTime(ticket.starts_at)}</p>
                     <p>📍 {ticket.location}</p>
                   </div>
 
@@ -163,32 +191,34 @@ function MyTickets() {
                     <div>
                       <p className="text-xs text-slate-400">Ticket number</p>
                       <p className="mt-1 font-mono text-sm font-semibold text-slate-800">
-                        {ticket.id}
+                        #{ticket.ticket_id}
                       </p>
                     </div>
 
                     <button
                       onClick={() =>
                         setSelectedTicket(
-                          selectedTicket === ticket.id ? null : ticket.id
+                          selectedTicket === ticket.ticket_id
+                            ? null
+                            : ticket.ticket_id
                         )
                       }
-                      className="rounded-lg border border-blue-600 px-4 py-2.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                      className="rounded-lg border border-blue-600 px-4 py-2.5 text-sm font-semibold text-blue-600 hover:bg-blue-50"
                     >
-                      {selectedTicket === ticket.id
+                      {selectedTicket === ticket.ticket_id
                         ? "Hide QR code"
                         : "View ticket QR"}
                     </button>
                   </div>
 
-                  {selectedTicket === ticket.id && (
+                  {selectedTicket === ticket.ticket_id && (
                     <div className="mt-5 rounded-xl bg-slate-50 p-5 text-center">
                       <p className="font-semibold text-slate-900">
                         Your event QR code
                       </p>
                       <div className="mx-auto mt-4 flex w-fit rounded-xl bg-white p-4">
                         <QRCodeSVG
-                          value={ticket.qrValue}
+                          value={ticket.qr_token}
                           size={180}
                           level="H"
                         />
@@ -203,11 +233,6 @@ function MyTickets() {
             ))}
           </div>
         )}
-
-        <p className="mt-8 text-center text-xs text-slate-400">
-          Demo tickets for frontend preview. Booking and ticket validation are
-          not connected to the backend yet.
-        </p>
       </div>
     </main>
   );

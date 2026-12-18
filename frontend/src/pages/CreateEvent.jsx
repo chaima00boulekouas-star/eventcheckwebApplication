@@ -1,31 +1,42 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../api/client";
+
+const initialForm = {
+  title: "",
+  description: "",
+  category: "",
+  date: "",
+  startTime: "",
+  endTime: "",
+  location: "",
+  seats: "",
+};
 
 function CreateEvent() {
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: "",
-    date: "",
-    startTime: "",
-    endTime: "",
-    location: "",
-    seats: "",
-  });
-
+  const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
     setMessage("");
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     setMessage("");
     setError("");
 
@@ -34,18 +45,41 @@ function CreateEvent() {
       return;
     }
 
-    setMessage("Demo event created successfully! No backend data was saved.");
+    setLoading(true);
 
-    setForm({
-      title: "",
-      description: "",
-      category: "",
-      date: "",
-      startTime: "",
-      endTime: "",
-      location: "",
-      seats: "",
-    });
+    try {
+      const eventData = {
+        title: form.title,
+        description: form.description,
+        starts_at: `${form.date}T${form.startTime}:00`,
+        location: form.location,
+        is_outdoor: false,
+        categories: [
+          {
+            name: form.category,
+            capacity: Number(form.seats),
+          },
+        ],
+      };
+
+      const response = await api.post("/events", eventData);
+
+      setMessage("Event created successfully!");
+
+      setForm(initialForm);
+
+      setTimeout(() => {
+        navigate(`/events/${response.data.id}`);
+      }, 1000);
+
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Unable to create event. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -56,6 +90,7 @@ function CreateEvent() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
+
         <Link
           to="/events"
           className="text-sm font-medium text-blue-600 hover:text-blue-700"
@@ -67,9 +102,11 @@ function CreateEvent() {
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
             ORGANIZER DASHBOARD
           </p>
+
           <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">
             Create an Event
           </h1>
+
           <p className="mt-3 text-slate-500">
             Share something exciting with your campus community.
           </p>
@@ -79,25 +116,24 @@ function CreateEvent() {
           onSubmit={handleSubmit}
           className="mt-8 space-y-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
         >
+
           <section>
             <h2 className="text-lg font-bold text-slate-900">
               Basic information
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Tell participants what your event is about.
-            </p>
 
             <div className="mt-6 space-y-5">
+
               <div>
                 <label htmlFor="title" className={labelClass}>
                   Event title *
                 </label>
+
                 <input
                   id="title"
                   name="title"
                   value={form.title}
                   onChange={handleChange}
-                  placeholder="e.g. Campus Technology Summit"
                   className={inputClass}
                   required
                 />
@@ -107,12 +143,12 @@ function CreateEvent() {
                 <label htmlFor="description" className={labelClass}>
                   Event description *
                 </label>
+
                 <textarea
                   id="description"
                   name="description"
                   value={form.description}
                   onChange={handleChange}
-                  placeholder="Describe your event, its activities and what participants can expect..."
                   rows={5}
                   className={inputClass}
                   required
@@ -123,6 +159,7 @@ function CreateEvent() {
                 <label htmlFor="category" className={labelClass}>
                   Category *
                 </label>
+
                 <select
                   id="category"
                   name="category"
@@ -141,6 +178,7 @@ function CreateEvent() {
                   <option value="Other">Other</option>
                 </select>
               </div>
+
             </div>
           </section>
 
@@ -150,15 +188,14 @@ function CreateEvent() {
             <h2 className="text-lg font-bold text-slate-900">
               Date and time
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              When will your event take place?
-            </p>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
               <div className="sm:col-span-2">
                 <label htmlFor="date" className={labelClass}>
                   Event date *
                 </label>
+
                 <input
                   id="date"
                   name="date"
@@ -175,6 +212,7 @@ function CreateEvent() {
                 <label htmlFor="startTime" className={labelClass}>
                   Start time *
                 </label>
+
                 <input
                   id="startTime"
                   name="startTime"
@@ -190,6 +228,7 @@ function CreateEvent() {
                 <label htmlFor="endTime" className={labelClass}>
                   End time *
                 </label>
+
                 <input
                   id="endTime"
                   name="endTime"
@@ -200,6 +239,7 @@ function CreateEvent() {
                   required
                 />
               </div>
+
             </div>
           </section>
 
@@ -209,21 +249,19 @@ function CreateEvent() {
             <h2 className="text-lg font-bold text-slate-900">
               Location and capacity
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Help participants find your event.
-            </p>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
               <div>
                 <label htmlFor="location" className={labelClass}>
                   Event location *
                 </label>
+
                 <input
                   id="location"
                   name="location"
                   value={form.location}
                   onChange={handleChange}
-                  placeholder="e.g. Main University Hall"
                   className={inputClass}
                   required
                 />
@@ -233,6 +271,7 @@ function CreateEvent() {
                 <label htmlFor="seats" className={labelClass}>
                   Available seats *
                 </label>
+
                 <input
                   id="seats"
                   name="seats"
@@ -240,11 +279,11 @@ function CreateEvent() {
                   min="1"
                   value={form.seats}
                   onChange={handleChange}
-                  placeholder="e.g. 100"
                   className={inputClass}
                   required
                 />
               </div>
+
             </div>
           </section>
 
@@ -256,24 +295,18 @@ function CreateEvent() {
 
           {error && (
             <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
-              {error}
+              {typeof error === "string"
+                ? error
+                : JSON.stringify(error)}
             </div>
           )}
 
           <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+
             <button
-              type="reset"
+              type="button"
               onClick={() => {
-                setForm({
-                  title: "",
-                  description: "",
-                  category: "",
-                  date: "",
-                  startTime: "",
-                  endTime: "",
-                  location: "",
-                  seats: "",
-                });
+                setForm(initialForm);
                 setMessage("");
                 setError("");
               }}
@@ -284,16 +317,14 @@ function CreateEvent() {
 
             <button
               type="submit"
-              className="rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+              disabled={loading}
+              className="rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
             >
-              Create Event →
+              {loading ? "Creating..." : "Create Event →"}
             </button>
+
           </div>
         </form>
-
-        <p className="mt-5 text-center text-xs text-slate-400">
-          Frontend preview only. Event creation is not connected to the backend.
-        </p>
       </div>
     </main>
   );

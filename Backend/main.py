@@ -1,9 +1,12 @@
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from auth import router as auth_router
 from events import router as events_router
 from reservations import router as reservations_router
 from tickets import router as tickets_router
+from dashboard import router as dashboard_router
 
 app = FastAPI(
     title="EventCheck API",
@@ -11,13 +14,23 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Authentication routes
-app.include_router(auth_router)
+# Allow Maria's React frontend to communicate with FastAPI
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-# Event management routes
+app.include_router(auth_router)
 app.include_router(events_router)
 app.include_router(reservations_router)
 app.include_router(tickets_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/")
@@ -27,4 +40,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "application": "EventCheck"}
+    return {
+        "status": "healthy",
+        "application": "EventCheck"
+    }
