@@ -1,9 +1,17 @@
+import os
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import User
-from schemas import LoginSchema, RegisterSchema, UserResponse
+from schemas import (
+    LoginSchema,
+    RegisterSchema,
+    OrganizerRegisterSchema,
+    UserResponse,
+)
 from security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -36,6 +44,67 @@ def register(user_data: RegisterSchema, db: Session = Depends(get_db)):
     db.refresh(new_user)
 
     return new_user
+
+
+# =====================================
+# REGISTER ORGANIZER
+# =====================================
+
+@router.post(
+    "/register/organizer",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_organizer(
+    user_data: OrganizerRegisterSchema,
+    db: Session = Depends(get_db),
+):
+    # Read the private invitation code from environment
+    expected_code = os.getenv("ORGANIZER_REGISTRATION_CODE")
+
+    if not expected_code:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Organizer registration is not configured.",
+        )
+
+    # Validate invitation code securely
+    if not secrets.compare_digest(
+        user_data.invite_code,
+        expected_code,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid organizer invitation code.",
+        )
+
+    # Check if email already exists
+    existing_user = (
+        db.query(User)
+        .filter(User.email == str(user_data.email))
+        .first()
+    )
+
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered.",
+        )
+
+    # Create organizer account
+    new_user = User(
+        name=user_data.name,
+        email=str(user_data.email),
+        password_hash=hash_password(user_data.password),
+        role="organizer",
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
+
 
 
 # LOGIN: verify credentials and return a JWT token
