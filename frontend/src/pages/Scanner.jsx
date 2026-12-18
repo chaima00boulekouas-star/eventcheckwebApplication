@@ -8,38 +8,80 @@ function Scanner() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
-  const processingRef = useRef(false);
 
+  const processingRef = useRef(false);
+  const lastCameraTokenRef = useRef("");
+
+  // Extract useful backend error messages
+  const getErrorMessage = (err) => {
+    const detail = err.response?.data?.detail;
+
+    if (typeof detail === "string") {
+      return detail;
+    }
+
+    if (detail?.result === "already_used") {
+      const scannedAt = detail.scanned_at
+        ? new Date(detail.scanned_at).toLocaleString()
+        : "an earlier time";
+
+      return `This ticket has already been used. Previous scan: ${scannedAt}`;
+    }
+
+    if (err.response?.status === 401) {
+      return "Your session has expired. Please log in again.";
+    }
+
+    if (err.response?.status === 403) {
+      return "You cannot validate tickets for this event. Only its organizer can scan them.";
+    }
+
+    if (err.response?.status === 404) {
+      return "Ticket not found. Check that you entered the correct QR token.";
+    }
+
+    if (err.response?.status === 409) {
+      return "This ticket is no longer valid or has already been used.";
+    }
+
+    if (!err.response) {
+      return "Cannot connect to the server. Check that the backend is running.";
+    }
+
+    return "Ticket validation failed. Please try again.";
+  };
+
+  // Validate a ticket using its QR token
   const validateTicket = async (token) => {
-    if (!token.trim() || processingRef.current) return;
+    const cleanToken = token.trim();
+
+    if (!cleanToken || processingRef.current) {
+      return;
+    }
+
+    processingRef.current = true;
+    setLoading(true);
+    setError("");
+    setResult(null);
 
     try {
-      processingRef.current = true;
-      setLoading(true);
-      setError("");
-      setResult(null);
-
       const response = await api.post("/tickets/validate", {
-        qr_token: token.trim(),
+        qr_token: cleanToken,
       });
 
       setResult(response.data);
       setManualToken("");
-    } catch (err) {
-      const detail = err.response?.data?.detail;
 
-      setError(
-        typeof detail === "string"
-          ? detail
-          : "Ticket validation failed. Please try again."
-      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+
     } finally {
       setLoading(false);
       processingRef.current = false;
     }
   };
 
-  // Start the camera scanner
+  // Initialize camera scanner
   useEffect(() => {
     const scanner = new Html5QrcodeScanner(
       "eventcheck-qr-reader",
@@ -53,15 +95,27 @@ function Scanner() {
 
     scanner.render(
       (decodedText) => {
-        validateTicket(decodedText);
+        const token = decodedText.trim();
+
+        // Prevent repeated camera frames from submitting the same QR
+        if (
+          !token ||
+          token === lastCameraTokenRef.current ||
+          processingRef.current
+        ) {
+          return;
+        }
+
+        lastCameraTokenRef.current = token;
+        validateTicket(token);
       },
-      () => {
-        // Ignore normal camera scanning errors.
-      }
+      () => {}
     );
 
     return () => {
-      scanner.clear().catch(() => {});
+      scanner.clear().catch((err) => {
+        console.warn("Scanner cleanup:", err);
+      });
     };
   }, []);
 
@@ -73,12 +127,13 @@ function Scanner() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10">
       <div className="mx-auto max-w-4xl">
+
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
             Organizer tools
           </p>
 
-          <h1 className="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
             Ticket Scanner
           </h1>
 
@@ -87,7 +142,7 @@ function Scanner() {
           </p>
         </div>
 
-        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <section className="mt-8 rounded-2xl border bg-white p-5 shadow-sm sm:p-8">
           <h2 className="text-lg font-bold text-slate-900">
             Scan QR code
           </h2>
@@ -102,32 +157,30 @@ function Scanner() {
           />
 
           {loading && (
-            <div className="mt-5 rounded-xl bg-blue-50 p-4 text-center text-sm font-semibold text-blue-700">
+            <div className="mt-5 rounded-xl bg-blue-50 p-4 text-center font-semibold text-blue-700">
               Validating ticket...
             </div>
           )}
 
           {result && (
             <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-5">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">✓</span>
-                <div>
-                  <h3 className="font-bold text-green-800">
-                    Ticket accepted
-                  </h3>
-                  <p className="mt-1 text-sm text-green-700">
-                    The ticket has been successfully validated.
-                  </p>
-                </div>
-              </div>
+              <h3 className="text-lg font-bold text-green-800">
+                ✓ Ticket accepted
+              </h3>
+
+              <p className="mt-2 text-sm text-green-700">
+                The ticket has been successfully validated.
+              </p>
 
               <div className="mt-4 space-y-2 border-t border-green-200 pt-4 text-sm text-green-800">
                 <p>
                   <strong>Result:</strong> {result.result}
                 </p>
+
                 <p>
                   <strong>Status:</strong> {result.status}
                 </p>
+
                 {result.scanned_at && (
                   <p>
                     <strong>Scanned at:</strong>{" "}
@@ -143,12 +196,15 @@ function Scanner() {
               <h3 className="font-bold text-red-800">
                 Ticket rejected
               </h3>
-              <p className="mt-2 text-sm text-red-700">{error}</p>
+
+              <p className="mt-2 text-sm text-red-700">
+                {error}
+              </p>
             </div>
           )}
         </section>
 
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <section className="mt-6 rounded-2xl border bg-white p-5 shadow-sm sm:p-8">
           <h2 className="text-lg font-bold text-slate-900">
             Enter token manually
           </h2>
@@ -160,9 +216,14 @@ function Scanner() {
           <form onSubmit={handleManualSubmit} className="mt-5">
             <textarea
               value={manualToken}
-              onChange={(e) => setManualToken(e.target.value)}
+              onChange={(e) => {
+                setManualToken(e.target.value);
+                setError("");
+                setResult(null);
+              }}
               placeholder="Paste the QR token here..."
               rows={3}
+              required
               className="w-full rounded-xl border border-slate-300 p-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
 
@@ -175,6 +236,7 @@ function Scanner() {
             </button>
           </form>
         </section>
+
       </div>
     </main>
   );
