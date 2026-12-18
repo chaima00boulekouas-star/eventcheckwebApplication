@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -26,10 +26,15 @@ function Login() {
 
       const accessToken = response.data.access_token;
 
-      login({ email }, accessToken);
+      login(
+        {
+          ...response.data.user,
+          role: response.data.role,
+        },
+        accessToken
+      );
 
       setMessage("Login successful!");
-
       navigate("/");
     } catch (error) {
       const errorMessage =

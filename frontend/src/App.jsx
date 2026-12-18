@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
 import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
@@ -29,12 +30,45 @@ function App() {
           <Route path="/" element={<Events />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetails />} />
+
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/my-tickets" element={<MyTickets />} />
-          <Route path="/create-event" element={<CreateEvent />} />
-          <Route path="/scanner" element={<Scanner />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route
+            path="/my-tickets"
+            element={
+              <ProtectedRoute allowedRoles={["participant"]}>
+                <MyTickets />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/create-event"
+            element={
+              <ProtectedRoute allowedRoles={["organizer"]}>
+                <CreateEvent />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/scanner"
+            element={
+              <ProtectedRoute allowedRoles={["organizer"]}>
+                <Scanner />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["organizer"]}>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </Suspense>
     </BrowserRouter>
