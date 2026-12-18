@@ -1,7 +1,6 @@
 from sqlalchemy import text
 
-from database import engine, Base
-import models
+from database import Base, engine
 
 
 def initialize_database():

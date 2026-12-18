@@ -1,6 +1,6 @@
 from pydantic import ValidationError
 
-from schemas import RegisterSchema, CategoryCreate, EventCreate
+from schemas import CategoryCreate, RegisterSchema
 
 # TEST 1: Valid registration
 user = RegisterSchema(name="Chaima", email="chaima@gmail.com", password="password123")

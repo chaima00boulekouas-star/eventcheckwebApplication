@@ -1,17 +1,15 @@
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Event, Ticket, TicketCategory, User
-from schemas import ReservationCreate
 from dependencies import get_current_participant
-
-from schemas import ReservationCreate, ReservationResponse
+from models import Event, Ticket, TicketCategory, User
 from qr_security import generate_qr_token
+from schemas import ReservationCreate, ReservationResponse
 
 router = APIRouter(prefix="/events", tags=["Reservations"])
 

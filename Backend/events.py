@@ -1,13 +1,13 @@
+from datetime import datetime, timedelta, timezone
+
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
+from dependencies import get_current_organizer, get_current_user, get_owned_event
 from models import Event, TicketCategory, User
 from schemas import EventCreate, EventResponse, EventUpdate
-from dependencies import get_current_user, get_current_organizer, get_owned_event
-from datetime import datetime, timezone, timedelta
-import httpx
-
 from weather_service import get_weather_forecast
 
 router = APIRouter(prefix="/events", tags=["Events"])

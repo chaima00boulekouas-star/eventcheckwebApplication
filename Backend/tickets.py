@@ -1,14 +1,14 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Ticket, Event, User
-from schemas import ScanRequest, ScanResponse
 from dependencies import get_current_organizer
+from models import Event, Ticket, User
 from qr_security import verify_qr_token
+from schemas import ScanRequest, ScanResponse
 
 router = APIRouter(prefix="/tickets", tags=["QR Scanning"])
 
