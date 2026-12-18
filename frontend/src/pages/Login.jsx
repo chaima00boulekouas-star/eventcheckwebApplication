@@ -26,7 +26,13 @@ function Login() {
 
       const accessToken = response.data.access_token;
 
-      login({ email }, accessToken);
+      login(
+  {
+    ...response.data.user,
+    role: response.data.role,
+  },
+  accessToken
+);
 
       setMessage("Login successful!");
 
