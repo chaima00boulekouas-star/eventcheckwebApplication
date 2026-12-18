@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/client";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -27,22 +27,25 @@ function Login() {
       const accessToken = response.data.access_token;
 
       login(
-  {
-    ...response.data.user,
-    role: response.data.role,
-  },
-  accessToken
-);
+        {
+          ...response.data.user,
+          role: response.data.role,
+        },
+        accessToken
+      );
 
       setMessage("Login successful!");
-
-      navigate("/");
+      navigate("/events");
     } catch (error) {
       const errorMessage =
         error.response?.data?.detail ||
         "Login failed. Please check your connection and try again.";
 
-      setMessage(errorMessage);
+      setMessage(
+        typeof errorMessage === "string"
+          ? errorMessage
+          : "Login failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -65,7 +68,10 @@ function Login() {
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Email address
             </label>
 
@@ -82,7 +88,10 @@ function Login() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Password
             </label>
 
@@ -108,7 +117,10 @@ function Login() {
         </form>
 
         {message && (
-          <div role="status" className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
+          <div
+            role="status"
+            className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700"
+          >
             {message}
           </div>
         )}
@@ -117,7 +129,10 @@ function Login() {
 
         <p className="text-center text-sm text-slate-600">
           Don't have an account?{" "}
-          <Link to="/register" className="font-semibold text-blue-600 hover:underline">
+          <Link
+            to="/register"
+            className="font-semibold text-blue-600 hover:underline"
+          >
             Create one
           </Link>
         </p>
