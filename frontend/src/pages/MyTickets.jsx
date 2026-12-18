@@ -234,6 +234,15 @@ const copyQrToken = async (token) => {
                           level="H"
                         />
                       </div>
+
+<button
+  type="button"
+  onClick={() => copyQrToken(ticket.qr_token)}
+  className="mt-4 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+>
+  Copy QR Token
+</button>
+
                       <p className="mt-3 text-xs text-slate-500">
                         Present this code at the event entrance.
                       </p>
