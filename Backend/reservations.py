@@ -8,8 +8,11 @@ from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from models import Event, Ticket, TicketCategory, User
-from schemas import ReservationCreate, TicketResponse
+from schemas import ReservationCreate
 from dependencies import get_current_participant
+
+from schemas import ReservationCreate, ReservationResponse
+from qr_security import generate_qr_token
 
 router = APIRouter(
     prefix="/events",
@@ -21,8 +24,8 @@ router = APIRouter(
 # =====================================
 
 @router.post(
-    "/{event_id}/reserve",
-    response_model=TicketResponse,
+    "/{event_id}/reservations",
+    response_model=ReservationResponse,
     status_code=status.HTTP_201_CREATED
 )
 def reserve_ticket(
@@ -112,4 +115,11 @@ def reserve_ticket(
             detail="You already have a ticket for this event"
         )
 
-    return new_ticket
+        # Generate signed QR token
+    qr_token = generate_qr_token(new_ticket.token_id)
+
+    return {
+        "ticket_id": new_ticket.id,
+        "status": new_ticket.status,
+        "qr_token": qr_token
+    }
